@@ -51,7 +51,7 @@ jobs:
           KEYSTORE_B64: ${{ secrets.POLAMO_KEYSTORE_BASE64 }}
         run: |
           if [ -n "$KEYSTORE_B64" ]; then
-            echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/polamo-release.p12"
+            printf '%s' "$KEYSTORE_B64" | tr -d '\r\n ' | base64 -d > "$RUNNER_TEMP/polamo-release.p12"
             echo "POLAMO_KEYSTORE=$RUNNER_TEMP/polamo-release.p12" >> "$GITHUB_ENV"
           else
             echo "::warning::No POLAMO_KEYSTORE_BASE64 secret; signing with the debug key."
