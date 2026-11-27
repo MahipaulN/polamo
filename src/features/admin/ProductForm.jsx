@@ -38,6 +38,7 @@ export default function ProductForm() {
   const state = useDbState();
   const existing = id ? state.products.find((p) => p.id === id) : null;
   const fileInput = useRef(null);
+  const loadedStock = useRef(existing ? String(existing.stock) : '');
   const [busy, setBusy] = useState(false);
   const [photoKb, setPhotoKb] = useState(null);
   const [errors, setErrors] = useState({});
@@ -77,10 +78,11 @@ export default function ProductForm() {
     }
   };
 
-  const submit = (e) => {
+  const submit = async (e) => {
     e.preventDefault();
     const input = toProductInput(form);
-    const r = saveProduct(db, input, existing?.id);
+    // Stock is written only if the owner edited it, so sales made meanwhile stand.
+    const r = await saveProduct(db, input, existing?.id, { stockChanged: !existing || form.stock !== loadedStock.current });
     if (!r.ok) {
       const fe = r.detail?.fieldErrors ?? {};
       setErrors({

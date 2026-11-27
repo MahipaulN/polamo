@@ -56,6 +56,16 @@ describe('addressStore (device only)', () => {
   });
 });
 
+describe('signing out on a shared phone', () => {
+  it('forgets the saved address so the next person never sees it', async () => {
+    const { session } = await import('./session.js');
+    session.signIn('Asha');
+    addressStore.set({ name: 'Asha', lat: 12.9, lng: 77.6, landmark: 'Blue gate', addressLine: '' });
+    session.signOut();
+    expect(addressStore.get()).toBeNull();
+  });
+});
+
 describe('filterProducts', () => {
   const now = new Date('2026-11-28T10:00:00Z');
   const list = [

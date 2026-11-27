@@ -83,7 +83,7 @@ export default function CheckoutPage() {
 
   if (rows.length === 0 && !submitting) return <Navigate to="/cart" replace />;
 
-  const place = () => {
+  const place = async () => {
     if (busy.current) return;
     setTouched(true);
     if (!canPlace) return;
@@ -96,7 +96,12 @@ export default function CheckoutPage() {
       payment,
       contact: { name: name.trim(), lat: point.lat, lng: point.lng, landmark: landmark.trim(), addressLine: addressLine.trim() },
     };
-    const result = placeOrder(db, user.uid, body);
+    let result;
+    try {
+      result = await placeOrder(db, user.uid, body);
+    } catch {
+      result = { ok: false, code: 'invalid' };
+    }
     if (result.ok) {
       if (remember) addressStore.set(body.contact);
       cart.clear();

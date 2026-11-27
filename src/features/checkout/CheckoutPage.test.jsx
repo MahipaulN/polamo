@@ -3,7 +3,7 @@ import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Routes, Route, useParams } from 'react-router-dom';
 import i18n from '../../i18n/index.js';
-import { db } from '../../lib/store/index.js';
+import { db, ready } from '../../lib/store/index.js';
 import { seedState } from '../../lib/store/seed.js';
 import { cart } from '../../lib/hooks.js';
 import { session } from '../../lib/session.js';
@@ -49,7 +49,8 @@ describe('CheckoutPage', () => {
     const s = seedState(new Date());
     s.settings.openFrom = '00:00';
     s.settings.cutoff = '23:59';
-    db.reset(s);
+    await ready;
+    await db.reset(s);
     cart.clear();
     session.signIn('Asha');
     cart.add(eggs());
@@ -96,7 +97,7 @@ describe('CheckoutPage', () => {
   it('shows the new total when prices changed while shopping', async () => {
     const user = userEvent.setup();
     renderCheckout();
-    db.write((s) => {
+    await db.write((s) => {
       s.products.find((p) => p.id === 'eggs-desi-dozen').price = 10000;
     });
     await fillForm(user);

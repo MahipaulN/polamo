@@ -1,4 +1,4 @@
-// Polamo's data operations. Every screen goes through these functions; swap the
+﻿// Polamo's data operations. Every screen goes through these functions; swap the
 // db for a real backend client later and the screens stay the same.
 import { PlaceOrderSchema, ProductInputSchema, SettingsSchema, QUICK_MESSAGES } from '../rules/schemas.js';
 import { deliveryDistanceKm } from '../rules/distance.js';
@@ -30,7 +30,7 @@ function erasePersonal(s, order) {
   order.piiPurged = true;
 }
 
-export function placeOrder(db, uid, body, opts) {
+export async function placeOrder(db, uid, body, opts) {
   const t = clock(opts);
   const parsed = PlaceOrderSchema.safeParse(body);
   if (!parsed.success) return fail(400, 'invalid', parsed.error.flatten());
@@ -104,7 +104,7 @@ export function getContact(db, orderId, viewer) {
   return s.contacts[orderId] ?? null;
 }
 
-export function cancelOrderByBuyer(db, uid, orderId, opts) {
+export async function cancelOrderByBuyer(db, uid, orderId, opts) {
   const t = clock(opts);
   return db.transact((s) => {
     const order = s.orders.find((o) => o.id === orderId);
@@ -118,11 +118,13 @@ export function cancelOrderByBuyer(db, uid, orderId, opts) {
   });
 }
 
-export function advanceOrder(db, orderId, opts) {
+export async function advanceOrder(db, orderId, opts) {
   const t = clock(opts);
   return db.transact((s) => {
     const order = s.orders.find((o) => o.id === orderId);
     if (!order) return fail(404, 'not_found');
+    // `from` guards against a double tap or a stale tab skipping a step.
+    if (opts?.from && order.status !== opts.from) return fail(409, 'stale', { status: order.status });
     const next = nextStatus(order.status);
     if (!next || !canTransition(order.status, next, 'admin')) return fail(409, 'invalid_transition');
     setStatus(order, next, t);
@@ -135,11 +137,12 @@ export function advanceOrder(db, orderId, opts) {
   });
 }
 
-export function rejectOrCancel(db, orderId, to, opts) {
+export async function rejectOrCancel(db, orderId, to, opts) {
   const t = clock(opts);
   return db.transact((s) => {
     const order = s.orders.find((o) => o.id === orderId);
     if (!order) return fail(404, 'not_found');
+    if (opts?.from && order.status !== opts.from) return fail(409, 'stale', { status: order.status });
     if (!canTransition(order.status, to, 'admin')) return fail(409, 'invalid_transition');
     restoreStock(s, order);
     setStatus(order, to, t);
@@ -149,7 +152,7 @@ export function rejectOrCancel(db, orderId, to, opts) {
   });
 }
 
-export function markPaid(db, orderId, paid = true) {
+export async function markPaid(db, orderId, paid = true) {
   return db.transact((s) => {
     const order = s.orders.find((o) => o.id === orderId);
     if (!order) return fail(404, 'not_found');
@@ -158,7 +161,7 @@ export function markPaid(db, orderId, paid = true) {
   });
 }
 
-export function sendQuickMsg(db, orderId, code, opts) {
+export async function sendQuickMsg(db, orderId, code, opts) {
   const t = clock(opts);
   if (!QUICK_MESSAGES.includes(code)) return fail(400, 'invalid');
   return db.transact((s) => {
@@ -170,12 +173,14 @@ export function sendQuickMsg(db, orderId, code, opts) {
 }
 
 // Safety net: runs every few minutes while any Polamo tab is open.
-export function purgeStale(db, now = new Date()) {
+export async function purgeStale(db, now = new Date()) {
   let purged = 0;
   let autoCancelled = 0;
   const s = db.read();
   if (!s || !s.orders.some((o) => !o.piiPurged && now - new Date(o.createdAt) > PII_TTL)) return { purged, autoCancelled };
-  db.transact((d) => {
+  await db.transact((d) => {
+    purged = 0;
+    autoCancelled = 0;
     for (const order of d.orders) {
       if (order.piiPurged || now - new Date(order.createdAt) <= PII_TTL) continue;
       if (order.status === 'placed') {
@@ -191,7 +196,7 @@ export function purgeStale(db, now = new Date()) {
   return { purged, autoCancelled };
 }
 
-export function saveProduct(db, input, id, opts) {
+export async function saveProduct(db, input, id, opts) {
   const t = clock(opts);
   const parsed = ProductInputSchema.safeParse(input);
   if (!parsed.success) return fail(400, 'invalid', parsed.error.flatten());
@@ -199,9 +204,14 @@ export function saveProduct(db, input, id, opts) {
     if (id) {
       const p = s.products.find((x) => x.id === id);
       if (!p) return fail(404, 'not_found');
-      const stockRaised = parsed.data.stock > p.stock;
-      Object.assign(p, parsed.data);
-      if (stockRaised) p.restockedAt = t.toISOString();
+      // Only touch stock when the owner changed it in the form; otherwise orders
+      // placed while the form was open would be undone.
+      const { stock, ...rest } = parsed.data;
+      Object.assign(p, rest);
+      if (opts?.stockChanged !== false) {
+        if (stock > p.stock) p.restockedAt = t.toISOString();
+        p.stock = stock;
+      }
       return { ok: true, id };
     }
     const newId = `${parsed.data.categoryId}-${t.getTime().toString(36)}`;
@@ -210,7 +220,7 @@ export function saveProduct(db, input, id, opts) {
   });
 }
 
-export function adjustStock(db, id, delta, opts) {
+export async function adjustStock(db, id, delta, opts) {
   const t = clock(opts);
   return db.transact((s) => {
     const p = s.products.find((x) => x.id === id);
@@ -221,7 +231,7 @@ export function adjustStock(db, id, delta, opts) {
   });
 }
 
-export function markRestocked(db, id, opts) {
+export async function markRestocked(db, id, opts) {
   const t = clock(opts);
   return db.transact((s) => {
     const p = s.products.find((x) => x.id === id);
@@ -231,7 +241,7 @@ export function markRestocked(db, id, opts) {
   });
 }
 
-export function saveSettings(db, input) {
+export async function saveSettings(db, input) {
   const parsed = SettingsSchema.safeParse(input);
   if (!parsed.success) return fail(400, 'invalid', parsed.error.flatten());
   return db.transact((s) => {
@@ -240,13 +250,13 @@ export function saveSettings(db, input) {
   });
 }
 
-export function setOrderingOpen(db, open) {
+export async function setOrderingOpen(db, open) {
   return db.write((s) => {
     s.settings.orderingOpen = open;
   });
 }
 
-export function markNotificationsRead(db) {
+export async function markNotificationsRead(db) {
   return db.write((s) => {
     s.notifications.forEach((n) => (n.read = true));
   });

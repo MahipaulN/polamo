@@ -96,12 +96,16 @@ export function Sheet({ open, onClose, title, children, wide = false }) {
   const titleId = useId();
   const panel = useRef(null);
   const lastFocus = useRef(null);
+  // Callers pass a fresh onClose each render; keep it in a ref so a re-render of
+  // the page behind never re-runs the open/close focus logic.
+  const closeRef = useRef(onClose);
+  closeRef.current = onClose;
 
   useEffect(() => {
     if (!open) return undefined;
     lastFocus.current = document.activeElement;
     const onKey = (e) => {
-      if (e.key === 'Escape') onClose();
+      if (e.key === 'Escape') closeRef.current();
       if (e.key === 'Tab' && panel.current) {
         const f = panel.current.querySelectorAll('button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])');
         if (!f.length) return;
@@ -134,7 +138,7 @@ export function Sheet({ open, onClose, title, children, wide = false }) {
       document.body.style.overflow = prev;
       lastFocus.current?.focus?.();
     };
-  }, [open, onClose]);
+  }, [open]);
 
   return createPortal(
     <AnimatePresence>

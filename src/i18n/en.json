@@ -135,6 +135,7 @@
     "useLocation": "Use my location",
     "locating": "Finding you…",
     "locateFailed": "Couldn't get your location. Drag the pin instead.",
+    "pinCentre": "Put the pin at the map centre",
     "dragPin": "Drag the pin to your gate, or tap the map.",
     "mapLabel": "Map. Drag the pin to your delivery point.",
     "name": "Your name",

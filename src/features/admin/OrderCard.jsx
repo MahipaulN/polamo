@@ -42,8 +42,9 @@ export default function OrderCard({ order, highlight = false }) {
   const contact = showDetails && !ended ? getContact(db, order.id, { isAdmin: true }) : null;
   const titleId = `order-${order.id}`;
 
-  const advance = () => {
-    const r = advanceOrder(db, order.id);
+  const advance = async () => {
+    // `from` makes a double tap (or a stale tab) move only one step.
+    const r = await advanceOrder(db, order.id, { from: order.status });
     if (r.ok && r.status === 'delivered') toast(t('admin.orders.deliverNote'));
   };
 
@@ -156,7 +157,7 @@ export default function OrderCard({ order, highlight = false }) {
         body={confirm === 'rejected' ? t('admin.orders.rejectConfirm') : t('admin.orders.cancelConfirm')}
         confirmLabel={confirm === 'rejected' ? t('admin.orders.reject') : t('admin.orders.cancel')}
         danger
-        onConfirm={() => rejectOrCancel(db, order.id, confirm)}
+        onConfirm={() => rejectOrCancel(db, order.id, confirm, { from: order.status })}
       />
     </article>
   );

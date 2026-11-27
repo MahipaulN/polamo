@@ -35,6 +35,7 @@ export default function LocationPicker({ base, maxKm = 10, roadFactor = 1.3, val
     );
     L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
       maxZoom: 19,
+      crossOrigin: 'anonymous', // CORS responses keep the offline tile cache small
       attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
     }).addTo(m);
     L.circle([base.lat, base.lng], {
@@ -105,7 +106,21 @@ export default function LocationPicker({ base, maxKm = 10, roadFactor = 1.3, val
           {locating ? t('checkout.locating') : t('checkout.useLocation')}
         </button>
       </div>
-      <p className={`mt-2 text-sm ${failed ? 'font-medium text-clay' : 'text-soil-soft'}`}>{failed ? t('checkout.locateFailed') : t('checkout.dragPin')}</p>
+      <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
+        <p className={`text-sm ${failed ? 'font-medium text-clay' : 'text-soil-soft'}`}>{failed ? t('checkout.locateFailed') : t('checkout.dragPin')}</p>
+        {/* Keyboard and screen-reader path: pan with arrow keys, then drop the pin here. */}
+        <button
+          type="button"
+          className="btn-quiet min-h-[2.5rem] px-3 text-sm"
+          onClick={() => {
+            const c = map.current?.getCenter();
+            if (c) change.current({ lat: c.lat, lng: c.lng });
+          }}
+        >
+          <Icon name="pin" className="h-4 w-4" />
+          {t('checkout.pinCentre')}
+        </button>
+      </div>
     </div>
   );
 }

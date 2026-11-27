@@ -13,6 +13,25 @@ describe('Sheet focus', () => {
     await waitFor(() => expect(screen.getByLabelText('Name')).toHaveFocus());
   });
 
+  it('keeps focus where the user is when the page behind re-renders', async () => {
+    const { rerender } = render(
+      <Sheet open onClose={() => {}} title="Sign in">
+        <input aria-label="Name" data-autofocus />
+        <button type="button">Plus</button>
+      </Sheet>,
+    );
+    await waitFor(() => expect(screen.getByLabelText('Name')).toHaveFocus());
+    screen.getByRole('button', { name: 'Plus' }).focus();
+    rerender(
+      <Sheet open onClose={() => {}} title="Sign in">
+        <input aria-label="Name" data-autofocus />
+        <button type="button">Plus</button>
+      </Sheet>,
+    );
+    await new Promise((r) => setTimeout(r, 50));
+    expect(screen.getByRole('button', { name: 'Plus' })).toHaveFocus();
+  });
+
   it('falls back to the first field when nothing is marked', async () => {
     render(
       <Sheet open onClose={() => {}} title="Edit">

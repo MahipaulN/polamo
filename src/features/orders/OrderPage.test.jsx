@@ -2,7 +2,7 @@ import { describe, it, expect, beforeEach } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import { MemoryRouter, Routes, Route } from 'react-router-dom';
 import i18n from '../../i18n/index.js';
-import { db } from '../../lib/store/index.js';
+import { db, ready } from '../../lib/store/index.js';
 import { seedState } from '../../lib/store/seed.js';
 import { session } from '../../lib/session.js';
 import * as api from '../../lib/store/api.js';
@@ -25,10 +25,10 @@ function show(id = orderId) {
   );
 }
 
-function place(payment = 'upi') {
+async function place(payment = 'upi') {
   const s = db.read();
   const eggs = s.products.find((p) => p.id === 'eggs-desi-dozen');
-  const r = api.placeOrder(db, user.uid, {
+  const r = await api.placeOrder(db, user.uid, {
     clientOrderId: crypto.randomUUID(),
     items: [{ productId: eggs.id, qty: 3, expectedPricePaise: eggs.price }],
     payment,
@@ -44,9 +44,10 @@ describe('OrderPage', () => {
     const s = seedState(new Date());
     s.settings.openFrom = '00:00';
     s.settings.cutoff = '23:59';
-    db.reset(s);
+    await ready;
+    await db.reset(s);
     user = session.signIn('Asha');
-    place();
+    await place();
   });
 
   it('offers a UPI link carrying only payee, amount and order number', () => {
@@ -61,25 +62,25 @@ describe('OrderPage', () => {
     expect(wa.getAttribute('href')).toBe(`https://wa.me/919000000000?text=${encodeURIComponent(`Polamo order #${number}`)}`);
   });
 
-  it('lets the buyer cancel only while the order is new', () => {
+  it('lets the buyer cancel only while the order is new', async () => {
     const { unmount } = show();
     expect(screen.getByRole('button', { name: 'Cancel order' })).toBeInTheDocument();
     unmount();
-    api.advanceOrder(db, orderId);
+    await api.advanceOrder(db, orderId);
     show();
     expect(screen.queryByRole('button', { name: 'Cancel order' })).toBeNull();
   });
 
-  it('shows the latest message from Polamo', () => {
-    api.advanceOrder(db, orderId);
-    api.sendQuickMsg(db, orderId, 'at_gate');
+  it('shows the latest message from Polamo', async () => {
+    await api.advanceOrder(db, orderId);
+    await api.sendQuickMsg(db, orderId, 'at_gate');
     show();
     expect(screen.getByText("I'm at your gate")).toBeInTheDocument();
   });
 
-  it('hides payment once paid and confirms the erase after delivery', () => {
-    for (let i = 0; i < 4; i++) api.advanceOrder(db, orderId);
-    api.markPaid(db, orderId);
+  it('hides payment once paid and confirms the erase after delivery', async () => {
+    for (let i = 0; i < 4; i++) await api.advanceOrder(db, orderId);
+    await api.markPaid(db, orderId);
     show();
     expect(screen.queryByRole('link', { name: 'Pay with a UPI app' })).toBeNull();
     expect(screen.getByText('Your name and location have been erased from this order.')).toBeInTheDocument();

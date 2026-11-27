@@ -38,6 +38,9 @@ export const session = {
     return user;
   },
   signOut() {
+    // The saved address belongs to whoever was signed in; on a shared phone the
+    // next person must not see it.
+    addressStore.forget();
     localStorage.removeItem(KEY);
     cached = null;
     emit();

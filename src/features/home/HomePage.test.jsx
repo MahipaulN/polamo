@@ -3,7 +3,7 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import i18n from '../../i18n/index.js';
-import { db } from '../../lib/store/index.js';
+import { db, ready } from '../../lib/store/index.js';
 import { seedState } from '../../lib/store/seed.js';
 import { ToastProvider } from '../../components/ui.jsx';
 
@@ -34,7 +34,8 @@ function mockPosition(offsetKm) {
 describe('HomePage', () => {
   beforeEach(async () => {
     await i18n.changeLanguage('en');
-    db.reset(seedState(new Date()));
+    await ready;
+    await db.reset(seedState(new Date()));
     initScenes.mockClear();
   });
 

@@ -54,9 +54,9 @@ export default function SettingsPage() {
   const [confirmReset, setConfirmReset] = useState(false);
   const bind = (k) => ({ value: f[k], onChange: (e) => setF((x) => ({ ...x, [k]: e.target.value })) });
 
-  const submit = (e) => {
+  const submit = async (e) => {
     e.preventDefault();
-    const r = saveSettings(db, {
+    const r = await saveSettings(db, {
       shopName: f.shopName,
       upiId: f.upiId,
       upiPayeeName: f.upiPayeeName,
@@ -138,8 +138,8 @@ export default function SettingsPage() {
         body={t('admin.settings.resetConfirm')}
         confirmLabel={t('admin.settings.resetYes')}
         danger
-        onConfirm={() => {
-          resetDemo();
+        onConfirm={async () => {
+          await resetDemo();
           window.location.reload();
         }}
       />

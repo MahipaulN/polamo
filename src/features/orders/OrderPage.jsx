@@ -152,8 +152,8 @@ export default function OrderPage() {
         body={t('order.cancelBody')}
         confirmLabel={t('order.cancelYes')}
         danger
-        onConfirm={() => {
-          const r = cancelOrderByBuyer(db, user.uid, order.id);
+        onConfirm={async () => {
+          const r = await cancelOrderByBuyer(db, user.uid, order.id);
           toast(r.ok ? t('order.hint.cancelled') : t('order.hint.accepted'), { tone: r.ok ? 'neutral' : 'bad' });
         }}
       />

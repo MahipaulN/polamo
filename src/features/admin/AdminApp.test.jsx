@@ -1,9 +1,9 @@
 import { describe, it, expect, beforeEach } from 'vitest';
-import { render, screen, within } from '@testing-library/react';
+import { render, screen, within, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Routes, Route } from 'react-router-dom';
 import i18n from '../../i18n/index.js';
-import { db } from '../../lib/store/index.js';
+import { db, ready } from '../../lib/store/index.js';
 import { seedState } from '../../lib/store/seed.js';
 import { adminGate } from '../../lib/session.js';
 import * as api from '../../lib/store/api.js';
@@ -22,10 +22,10 @@ const show = (path = '/admin') =>
   );
 
 let orderId;
-function placeOne(payment = 'cod') {
+async function placeOne(payment = 'cod') {
   const s = db.read();
   const eggs = s.products.find((p) => p.id === 'eggs-desi-dozen');
-  const r = api.placeOrder(db, 'buyer-1', {
+  const r = await api.placeOrder(db, 'buyer-1', {
     clientOrderId: crypto.randomUUID(),
     items: [{ productId: eggs.id, qty: 2, expectedPricePaise: eggs.price }],
     payment,
@@ -41,7 +41,8 @@ describe('Admin', () => {
     const s = seedState(new Date());
     s.settings.openFrom = '00:00';
     s.settings.cutoff = '23:59';
-    db.reset(s);
+    await ready;
+    await db.reset(s);
     sessionStorage.clear();
   });
 
@@ -60,7 +61,7 @@ describe('Admin', () => {
   it('shows the buyer name only when asked, and erases it on delivery', async () => {
     const user = userEvent.setup();
     adminGate.unlock('1234', db.read().settings);
-    const { number } = placeOne('cod');
+    const { number } = await placeOne('cod');
     show('/admin/orders');
     const card = await screen.findByRole('article', { name: `Order #${number}` });
     expect(within(card).queryByText('Asha')).toBeNull();
@@ -68,10 +69,10 @@ describe('Admin', () => {
     expect(within(card).getByText('Asha')).toBeInTheDocument();
 
     for (const step of ['Accept order', 'Mark packed', 'Out for delivery', 'Mark delivered']) {
-      await user.click(within(card).getByRole('button', { name: step }));
+      await user.click(await within(card).findByRole('button', { name: step }));
     }
+    await waitFor(() => expect(db.read().orders.find((x) => x.id === orderId).status).toBe('delivered'));
     const o = db.read().orders.find((x) => x.id === orderId);
-    expect(o.status).toBe('delivered');
     expect(o.payment.status).toBe('paid');
     expect(db.read().contacts[orderId]).toBeUndefined();
     await user.click(screen.getByRole('button', { name: 'Done' }));
@@ -83,21 +84,21 @@ describe('Admin', () => {
     const user = userEvent.setup();
     adminGate.unlock('1234', db.read().settings);
     const before = db.read().products.find((p) => p.id === 'eggs-desi-dozen').stock;
-    const { number } = placeOne();
+    const { number } = await placeOne();
     show('/admin/orders');
     const card = await screen.findByRole('article', { name: `Order #${number}` });
     await user.click(within(card).getByRole('button', { name: 'Reject' }));
     const dialog = await screen.findByRole('dialog');
     await user.click(within(dialog).getByRole('button', { name: 'Reject' }));
-    expect(db.read().orders.find((x) => x.id === orderId).status).toBe('rejected');
+    await waitFor(() => expect(db.read().orders.find((x) => x.id === orderId).status).toBe('rejected'));
     expect(db.read().products.find((p) => p.id === 'eggs-desi-dozen').stock).toBe(before);
   });
 
   it('summarises earnings for today', async () => {
     adminGate.unlock('1234', db.read().settings);
-    placeOne('upi');
-    for (let i = 0; i < 4; i++) api.advanceOrder(db, orderId);
-    api.markPaid(db, orderId);
+    await placeOne('upi');
+    for (let i = 0; i < 4; i++) await api.advanceOrder(db, orderId);
+    await api.markPaid(db, orderId);
     show('/admin/earnings');
     const revenue = await screen.findByText('Delivered value');
     expect(revenue.closest('div')).toHaveTextContent('₹192');
