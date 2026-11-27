@@ -134,7 +134,7 @@ function AdminShell({ onLock }) {
           <Link to="/admin" className="rounded-xl" aria-label="Polamo admin">
             <Logo />
           </Link>
-          <span className="rounded-full bg-soil px-2.5 py-0.5 text-xs font-bold text-straw">{t('admin.pinTitle')}</span>
+          <span className="hidden whitespace-nowrap rounded-full bg-soil px-2.5 py-0.5 text-xs font-bold text-straw sm:inline lg:hidden xl:inline">{t('admin.pinTitle')}</span>
           <nav className="ml-4 hidden items-center gap-1 md:flex" aria-label="Admin">
             {NAV.map((n) => (
               <NavLink key={n.to} to={n.to} end={n.end} className={({ isActive }) => `rounded-full px-4 py-2 text-sm font-semibold ${isActive ? 'bg-soil text-straw' : 'hover:bg-soil/5'}`}>
@@ -147,7 +147,7 @@ function AdminShell({ onLock }) {
             <LangSwitch className="hidden sm:inline-flex" />
             <Link to="/" className="btn-ghost min-h-[2.5rem] px-3 text-sm" title={t('admin.nav.exit')}>
               <Icon name="exit" className="h-5 w-5" />
-              <span className="hidden lg:inline">{t('admin.nav.exit')}</span>
+              <span className="hidden whitespace-nowrap xl:inline">{t('admin.nav.exit')}</span>
             </Link>
             <button type="button" onClick={onLock} className="btn-ghost min-h-[2.5rem] px-3 text-sm" aria-label={t('admin.nav.lock')}>
               <Icon name="lock" className="h-5 w-5" />

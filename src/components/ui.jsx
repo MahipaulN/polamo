@@ -119,7 +119,16 @@ export function Sheet({ open, onClose, title, children, wide = false }) {
     document.addEventListener('keydown', onKey);
     const prev = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
-    requestAnimationFrame(() => panel.current?.querySelector('[data-autofocus], button, input')?.focus());
+    requestAnimationFrame(() => {
+      const p = panel.current;
+      if (!p) return;
+      const target =
+        p.querySelector('[data-autofocus]') ??
+        p.querySelector('input:not([type=hidden]), select, textarea') ??
+        p.querySelector('[data-sheet-body] button') ??
+        p.querySelector('button');
+      target?.focus();
+    });
     return () => {
       document.removeEventListener('keydown', onKey);
       document.body.style.overflow = prev;
@@ -159,7 +168,9 @@ export function Sheet({ open, onClose, title, children, wide = false }) {
                 <Icon name="close" />
               </button>
             </div>
-            <div className="px-5 pb-4">{children}</div>
+            <div className="px-5 pb-4" data-sheet-body>
+              {children}
+            </div>
           </motion.div>
         </div>
       )}

@@ -93,7 +93,7 @@ export default function LocationPicker({ base, maxKm = 10, roadFactor = 1.3, val
 
   return (
     <div>
-      <div className="relative overflow-hidden rounded-3xl border border-furrow">
+      <div className="relative isolate overflow-hidden rounded-3xl border border-furrow">
         <div ref={el} className={`${height} w-full`} role="application" aria-label={t('checkout.mapLabel')} />
         <button
           type="button"

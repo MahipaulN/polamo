@@ -33,7 +33,7 @@ export async function initScenes(root) {
 
       const tl = gsap.timeline({
         defaults: { ease: 'none' },
-        scrollTrigger: { trigger: chain, start: 'top 65%', end: 'bottom 55%', scrub: 0.8 },
+        scrollTrigger: { trigger: chain, start: 'top 70%', end: 'center 35%', scrub: 0.8 },
       });
       tl.to(prices[0], { autoAlpha: 1, y: 0, duration: 0.12, ease: 'power2.out' }, 0)
         .to(stations[0], { scale: 1.08, duration: 0.06, yoyo: true, repeat: 1 }, 0)
