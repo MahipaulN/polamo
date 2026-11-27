@@ -11,3 +11,4 @@ keystore/
 *.p12
 *.jks
 *.keystore
+.vite/

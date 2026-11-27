@@ -4,6 +4,18 @@ Fresh eggs, milk, ghee, coconut water, fruits and vegetables, bought straight fr
 
 This is a **front-end only** build (React + Vite, JavaScript/JSX). All data lives in the browser for now, behind one data layer (`src/lib/store/`) that a real backend can replace later without changing the screens.
 
+## Android app
+
+**Download:** [Polamo.apk (latest)](https://github.com/MahipaulN/polamo/releases/latest/download/Polamo.apk), or see all versions on the [Releases page](https://github.com/MahipaulN/polamo/releases).
+
+To install: open the link on your Android phone, download `Polamo.apk`, open it, and allow "Install unknown apps" for your browser or Files app when asked. Newer releases install over older ones.
+
+How it's made: the same web app wrapped with [Capacitor](https://capacitorjs.com/) (`android/`). Every push to `main` makes GitHub Actions run the tests, build, sign and publish a new release (`.github/workflows/android.yml`). In the app, Google sign-in uses Android's own account picker (`@capgo/capacitor-social-login`).
+
+**Google sign-in in the app needs one Google Cloud entry:** Credentials → Create credentials → OAuth client ID → **Android**, package name `com.polamo.app`, SHA-1 `AC:BF:7D:EA:D2:38:89:1F:E0:94:48:1A:EC:96:88:F8:53:54:A3:0B`. That SHA-1 belongs to the release key, which lives only in the repo's secrets (`POLAMO_KEYSTORE_BASE64`, `POLAMO_KEYSTORE_PASSWORD`) and the owner's private backup, never in git. Forks build with a debug key: the APK installs, but Google sign-in won't work there.
+
+Build locally (needs JDK 21 and the Android SDK): `npm run build && npx cap sync android && cd android && ./gradlew assembleRelease`.
+
 ## Run it
 
 ```powershell
