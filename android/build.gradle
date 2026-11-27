@@ -22,6 +22,14 @@ allprojects {
         google()
         mavenCentral()
     }
+    // @capgo/capacitor-social-login compiles against androidx.browser 1.9.0 but, with
+    // Apple/Twitter disabled, only a transitive 1.4.0 reaches the runtime classpath and
+    // Gradle pins the compile classpath to it. Use 1.9.0 everywhere.
+    configurations.all {
+        resolutionStrategy {
+            force 'androidx.browser:browser:1.9.0'
+        }
+    }
 }
 
 task clean(type: Delete) {
