@@ -4,6 +4,7 @@ import { useToast } from '../../components/ui.jsx';
 import SignInSheet, { GoogleButton } from './SignInSheet.jsx';
 import { session } from '../../lib/session.js';
 import { googleClientId, loadGoogleScript } from '../../lib/google.js';
+import { isNative, nativeGoogleLogin } from '../../lib/native.js';
 
 // Google Identity Services may be initialised once per page; every mounted
 // button listens to the same callback.
@@ -103,7 +104,31 @@ function GoogleSignIn({ clientId, onSignedIn, loader }) {
   );
 }
 
+// Inside the Android app: Android's own Google account picker.
+function NativeGoogleSignIn({ clientId, onSignedIn }) {
+  const { t } = useTranslation();
+  const toast = useToast();
+  const [busy, setBusy] = useState(false);
+  const signIn = async () => {
+    if (busy) return;
+    setBusy(true);
+    try {
+      const token = await nativeGoogleLogin(clientId);
+      const r = session.signInWithGoogle(token, { clientId });
+      if (r.ok) onSignedIn?.(r.user);
+      else toast(t('auth.googleFailed'), { tone: 'bad' });
+    } catch (e) {
+      // Closing the picker is not an error worth a message.
+      if (!/cancel/i.test(String(e?.message ?? e))) toast(t('auth.googleFailed'), { tone: 'bad' });
+    } finally {
+      setBusy(false);
+    }
+  };
+  return <GoogleButton label={t('checkout.signIn')} onClick={signIn} />;
+}
+
 export default function SignInButton({ clientId = googleClientId(), onSignedIn, loader = loadGoogleScript }) {
   if (!clientId) return <DemoSignIn onSignedIn={onSignedIn} />;
+  if (isNative()) return <NativeGoogleSignIn clientId={clientId} onSignedIn={onSignedIn} />;
   return <GoogleSignIn clientId={clientId} onSignedIn={onSignedIn} loader={loader} />;
 }

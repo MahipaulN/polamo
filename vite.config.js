@@ -7,6 +7,9 @@ export default defineConfig({
     react(),
     VitePWA({
       registerType: 'autoUpdate',
+      // Registered from main.jsx, and only on the web: the Android app already
+      // ships its files, so a service worker there would only serve stale copies.
+      injectRegister: false,
       includeAssets: ['favicon.svg', 'grain.svg'],
       manifest: {
         name: 'Polamo — farm fresh, same day',

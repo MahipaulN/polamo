@@ -93,10 +93,10 @@ export default function OrderCard({ order, highlight = false }) {
             </p>
             <div className="flex gap-2">
               {contact && (
-                <button type="button" className="btn-quiet min-h-[2.75rem]" onClick={() => window.open(openInMapUrl(contact), '_blank', 'noopener')}>
+                <a href={openInMapUrl(contact)} target="_blank" rel="noopener noreferrer" className="btn-quiet min-h-[2.75rem]">
                   <Icon name="map" className="h-5 w-5" />
                   {t('admin.orders.openMap')}
-                </button>
+                </a>
               )}
               <button type="button" className="btn-ghost min-h-[2.75rem]" onClick={() => setShowDetails(false)}>
                 {t('admin.orders.hideDetails')}

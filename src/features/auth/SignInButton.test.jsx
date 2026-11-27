@@ -1,4 +1,11 @@
-import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
+
+const nativeState = vi.hoisted(() => ({ native: false, login: vi.fn() }));
+vi.mock('../../lib/native.js', () => ({
+  isNative: () => nativeState.native,
+  nativeGoogleLogin: (...a) => nativeState.login(...a),
+  nativeGoogleLogout: async () => {},
+}));
 import { render, screen, waitFor, act } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import i18n from '../../i18n/index.js';
@@ -86,6 +93,47 @@ describe('SignInButton with a Google client ID', () => {
     delete window.google;
     show({ clientId: CLIENT, loader: () => Promise.reject(new Error('offline')) });
     expect(await screen.findByText("Couldn't reach Google. Check your connection and try again.")).toBeInTheDocument();
+  });
+});
+
+describe('SignInButton inside the Android app', () => {
+  beforeEach(async () => {
+    await i18n.changeLanguage('en');
+    session.signOut();
+    nativeState.native = true;
+    nativeState.login.mockReset();
+  });
+  afterEach(() => {
+    nativeState.native = false;
+  });
+
+  it('uses Google’s native account picker and signs the person in', async () => {
+    const user = userEvent.setup();
+    nativeState.login.mockResolvedValue(credential());
+    const onSignedIn = vi.fn();
+    show({ clientId: CLIENT, onSignedIn });
+    await user.click(screen.getByRole('button', { name: 'Continue with Google' }));
+    await waitFor(() => expect(session.user()).toMatchObject({ uid: 'google:42', provider: 'google' }));
+    expect(nativeState.login).toHaveBeenCalledWith(CLIENT);
+    expect(onSignedIn).toHaveBeenCalled();
+  });
+
+  it('says so when Google sign-in fails', async () => {
+    const user = userEvent.setup();
+    nativeState.login.mockRejectedValue(new Error('NoCredentialException'));
+    show({ clientId: CLIENT });
+    await user.click(screen.getByRole('button', { name: 'Continue with Google' }));
+    expect(await screen.findByText("Google sign-in didn't work. Please try again.")).toBeInTheDocument();
+    expect(session.user()).toBeNull();
+  });
+
+  it('stays quiet when the person closes the picker', async () => {
+    const user = userEvent.setup();
+    nativeState.login.mockRejectedValue(new Error('User cancelled the selector'));
+    show({ clientId: CLIENT });
+    await user.click(screen.getByRole('button', { name: 'Continue with Google' }));
+    await new Promise((r) => setTimeout(r, 30));
+    expect(screen.queryByText("Google sign-in didn't work. Please try again.")).toBeNull();
   });
 });
 

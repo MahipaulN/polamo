@@ -4,6 +4,11 @@ import './i18n/index.js';
 import './index.css';
 import App from './App.jsx';
 import { ready } from './lib/store/index.js';
+import { isNative } from './lib/native.js';
+
+if (!isNative() && 'serviceWorker' in navigator) {
+  import('virtual:pwa-register').then(({ registerSW }) => registerSW({ immediate: true })).catch(() => {});
+}
 
 const root = createRoot(document.getElementById('root'));
 

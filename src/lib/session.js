@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from 'react';
 import { addressStore } from './address.js';
 import { checkClaims, decodeCredential, gis } from './google.js';
+import { isNative, nativeGoogleLogout } from './native.js';
 
 // Sign-in: Google (when a client ID is configured) or the demo fallback.
 // Only an id, a first name and the provider are kept, on this phone. Never the
@@ -54,6 +55,7 @@ export const session = {
     // next person must not see it, nor be signed in silently by Google.
     addressStore.forget();
     gis()?.disableAutoSelect?.();
+    if (read()?.provider === 'google' && isNative()) nativeGoogleLogout().catch(() => {});
     localStorage.removeItem(KEY);
     cached = null;
     emit();
