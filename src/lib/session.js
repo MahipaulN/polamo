@@ -1,8 +1,10 @@
 import { useSyncExternalStore } from 'react';
 import { addressStore } from './address.js';
+import { checkClaims, decodeCredential, gis } from './google.js';
 
-// Demo sign-in stands in for Google sign-in until Polamo has a backend.
-// Only a random id and a display name are kept, on this phone.
+// Sign-in: Google (when a client ID is configured) or the demo fallback.
+// Only an id, a first name and the provider are kept, on this phone. Never the
+// email address or Google's token.
 const KEY = 'polamo.session.v1';
 const ADMIN_KEY = 'polamo.admin';
 const listeners = new Set();
@@ -28,32 +30,50 @@ if (typeof window !== 'undefined') {
   });
 }
 
+function save(user) {
+  localStorage.setItem(KEY, JSON.stringify(user));
+  cached = user;
+  emit();
+  return user;
+}
+
 export const session = {
   user: read,
   signIn(name) {
-    const user = { uid: crypto.randomUUID(), name: name.trim().slice(0, 40) };
-    localStorage.setItem(KEY, JSON.stringify(user));
-    cached = user;
-    emit();
-    return user;
+    return save({ uid: crypto.randomUUID(), name: name.trim().slice(0, 40), provider: 'demo' });
+  },
+  signInWithGoogle(credential, { clientId, now = new Date() }) {
+    const claims = decodeCredential(credential);
+    const check = checkClaims(claims, clientId, now);
+    if (!check.ok) return check;
+    const name = (claims.given_name || claims.name || 'Google user').trim().slice(0, 40);
+    return { ok: true, user: save({ uid: `google:${claims.sub}`, name, provider: 'google' }) };
   },
   signOut() {
     // The saved address belongs to whoever was signed in; on a shared phone the
-    // next person must not see it.
+    // next person must not see it, nor be signed in silently by Google.
     addressStore.forget();
+    gis()?.disableAutoSelect?.();
     localStorage.removeItem(KEY);
     cached = null;
     emit();
   },
-  deleteAccount(db) {
+  async deleteAccount(db) {
     const user = read();
     if (user) {
-      db.write((s) => {
+      await db.write((s) => {
         for (const o of s.orders) if (o.uid === user.uid) o.uid = 'deleted';
         delete s.rate[user.uid];
       });
+      if (user.provider === 'google') {
+        // Remove Polamo from the person's Google account permissions too.
+        await new Promise((resolve) => {
+          const revoke = gis()?.revoke;
+          if (!revoke) return resolve();
+          revoke(user.uid.slice('google:'.length), () => resolve());
+        });
+      }
     }
-    addressStore.forget();
     this.signOut();
   },
   subscribe(fn) {

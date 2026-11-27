@@ -3,7 +3,7 @@ import { Link, Navigate, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import Icon from '../../components/Icon.jsx';
 import { Price, useLocalName, useToast } from '../../components/ui.jsx';
-import SignInSheet, { GoogleButton } from '../auth/SignInSheet.jsx';
+import SignInButton from '../auth/SignInButton.jsx';
 import { useCartLines } from '../cart/CartPage.jsx';
 import { db } from '../../lib/store/index.js';
 import { placeOrder } from '../../lib/store/api.js';
@@ -61,7 +61,6 @@ export default function CheckoutPage() {
   const { rows, subtotalPaise, cart, settings } = useCartLines();
 
   const saved = useMemo(() => addressStore.get(), []);
-  const [signInOpen, setSignInOpen] = useState(false);
   const [point, setPoint] = useState(saved ? { lat: saved.lat, lng: saved.lng } : null);
   const [name, setName] = useState(saved?.name ?? user?.name ?? '');
   const [landmark, setLandmark] = useState(saved?.landmark ?? '');
@@ -150,7 +149,7 @@ export default function CheckoutPage() {
             ) : (
               <div className="grid gap-3">
                 <p className="text-soil-soft">{t('checkout.signInBody')}</p>
-                <GoogleButton label={t('checkout.signIn')} onClick={() => setSignInOpen(true)} />
+                <SignInButton onSignedIn={(u) => !name.trim() && setName(u.name)} />
               </div>
             )}
           </Step>
@@ -261,8 +260,6 @@ export default function CheckoutPage() {
           </section>
         </aside>
       </div>
-
-      <SignInSheet open={signInOpen} onClose={() => setSignInOpen(false)} onSignedIn={(u) => !name && setName(u.name)} />
     </div>
   );
 }

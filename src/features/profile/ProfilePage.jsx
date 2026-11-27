@@ -3,8 +3,7 @@ import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import Icon from '../../components/Icon.jsx';
 import { Confirm, useToast } from '../../components/ui.jsx';
-import { GoogleButton } from '../auth/SignInSheet.jsx';
-import SignInSheet from '../auth/SignInSheet.jsx';
+import SignInButton from '../auth/SignInButton.jsx';
 import { LANGS } from '../../i18n/index.js';
 import { session, useUser } from '../../lib/session.js';
 import { addressStore } from '../../lib/address.js';
@@ -30,7 +29,6 @@ export default function ProfilePage() {
   const [theme, setTheme] = useTheme();
   const install = useInstallPrompt();
   const [address, setAddress] = useState(() => addressStore.get());
-  const [signIn, setSignIn] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
 
   return (
@@ -50,7 +48,7 @@ export default function ProfilePage() {
           </button>
         ) : null}
       </section>
-      {!user && <GoogleButton label={t('checkout.signIn')} onClick={() => setSignIn(true)} />}
+      {!user && <SignInButton />}
 
       <Row icon="globe" title={t('profile.language')}>
         <div className="grid grid-cols-3 gap-2" role="group" aria-label={t('profile.language')}>
@@ -122,7 +120,6 @@ export default function ProfilePage() {
         )}
       </div>
 
-      <SignInSheet open={signIn} onClose={() => setSignIn(false)} />
       <Confirm
         open={confirmDelete}
         onClose={() => setConfirmDelete(false)}

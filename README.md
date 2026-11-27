@@ -11,7 +11,7 @@ npm install
 npm run dev
 ```
 
-Open http://localhost:5173. Other commands: `npm test` (132 tests), `npm run build` (production build into `dist/`), `npm run preview`.
+Open http://localhost:5173. Other commands: `npm test` (152 tests), `npm run build` (production build into `dist/`), `npm run preview`.
 
 ## What's in it
 
@@ -37,12 +37,23 @@ Open http://localhost:5173. Other commands: `npm test` (132 tests), `npm run bui
 - An order's name and location are kept apart from the order and erased the moment it is delivered, cancelled or rejected; anything older than 24 hours is erased automatically.
 - New-order alerts never contain the buyer's name or location.
 
+## Turn on Google sign-in (free, about 5 minutes)
+
+1. Go to [Google Cloud Console](https://console.cloud.google.com/) → create a project (no billing needed).
+2. **APIs & Services → OAuth consent screen**: choose *External*, fill in the app name (Polamo), support email, and publish it.
+3. **APIs & Services → Credentials → Create credentials → OAuth client ID → Web application**.
+4. Under **Authorised JavaScript origins** add `http://localhost:5173` and your live address (for example `https://polamo.pages.dev`). No redirect URI is needed.
+5. Copy the client ID, then copy `.env.example` to `.env.local` and paste it after `VITE_GOOGLE_CLIENT_ID=`. On Cloudflare Pages, add the same variable under *Settings → Environment variables*.
+6. Restart `npm run dev`. The checkout and "You" pages now show Google's own button, in the chosen language.
+
+Polamo keeps only the Google account id and first name, on the phone. Never the email or Google's token. Signing out stops Google from signing the next person in automatically, and deleting the account also removes Polamo from the person's Google permissions. Without a client ID, the demo sign-in appears instead.
+
 ## What is simulated until there is a backend
 
 | Thing | Now | Later |
 |---|---|---|
 | Data | Each browser keeps its own copy in IndexedDB (tabs on the same device stay in sync, writes never clash) | Real database, so the owner's phone sees buyers' orders |
-| Google sign-in | Demo sign-in with a name | Real Google sign-in |
+| Google sign-in | Real Google button; the token is checked for issuer, app and expiry in the browser | A backend also verifies Google's signature before trusting the identity |
 | Admin lock | 4–6 digit PIN on the device | Real owner account |
 | Owner alerts | Sound + banner while the admin is open | Push / Telegram alerts |
 

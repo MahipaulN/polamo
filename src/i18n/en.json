@@ -249,6 +249,8 @@
     "title": "Continue with Google",
     "demo": "Demo sign-in. Real Google sign-in connects when Polamo gets its backend. For now, enter a name to try ordering.",
     "name": "Name",
+    "googleFailed": "Google sign-in didn't work. Please try again.",
+    "googleOffline": "Couldn't reach Google. Check your connection and try again.",
     "continue": "Continue"
   },
   "privacyPage": {
