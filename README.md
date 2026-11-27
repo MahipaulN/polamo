@@ -1,0 +1,59 @@
+# Polamo
+
+Fresh eggs, milk, ghee, coconut water, fruits and vegetables, bought straight from farms around Bengaluru and delivered the same day. No middle shop: a farmer's ₹6 egg reaches the buyer at ₹8 instead of ₹10.
+
+This is a **front-end only** build (React + Vite, JavaScript/JSX). All data lives in the browser for now, behind one data layer (`src/lib/store/`) that a real backend can replace later without changing the screens.
+
+## Run it
+
+```powershell
+npm install
+npm run dev
+```
+
+Open http://localhost:5173. Other commands: `npm test` (124 tests), `npm run build` (production build into `dist/`), `npm run preview`.
+
+## What's in it
+
+**Buyers**
+- Home page with the "where the ₹2 goes" scroll story, delivery-area check, and the privacy promise
+- Shop with search, categories, "in stock" and "fresh today" filters, price sort, freshness stamps, stock left
+- Cart with a free-delivery progress bar: within 3 km from ₹100, 3–10 km from ₹400, nothing beyond 10 km
+- Checkout: sign-in, map pin (OpenStreetMap), landmark, UPI or cash on delivery. Orders close at 6 pm IST.
+- Live order tracking: placed → accepted → packed → on the way → delivered, messages from the shop, UPI pay link + QR, call/WhatsApp the shop, cancel while new
+- English, ಕನ್ನಡ, हिन्दी; light/dark; installable app (PWA) that works offline for browsing
+
+**Owner (`/admin`, demo PIN 1234 — change it in Settings)**
+- Today: new / to pack / on the way / delivered, earnings, cash still to collect, low stock, pause ordering
+- Orders: one big button for the next step, mark paid, quick messages to the buyer, open the pin in a map
+- Products: stock +/−, "restocked today", add/edit with a camera photo shrunk to ≤150 KB WebP
+- Settings: UPI ID, shop phone, FSSAI number, base location, order hours, delivery rules, PIN
+- Earnings per day with best sellers
+
+## Privacy, as built
+
+- No phone number is ever asked for.
+- The buyer's saved address stays on their own phone.
+- An order's name and location are kept apart from the order and erased the moment it is delivered, cancelled or rejected; anything older than 24 hours is erased automatically.
+- New-order alerts never contain the buyer's name or location.
+
+## What is simulated until there is a backend
+
+| Thing | Now | Later |
+|---|---|---|
+| Data | Each browser keeps its own copy (tabs on the same device stay in sync) | Real database, so the owner's phone sees buyers' orders |
+| Google sign-in | Demo sign-in with a name | Real Google sign-in |
+| Admin lock | 4–6 digit PIN on the device | Real owner account |
+| Owner alerts | Sound + banner while the admin is open | Push / Telegram alerts |
+
+Because data is per-browser, **a buyer's order only reaches the owner when both use the same browser** — fine for demos and testing, not for real customers yet.
+
+## Deploy for free
+
+`npm run build`, then upload `dist/` to Cloudflare Pages (free, commercial use allowed). Set the build command to `npm run build` and the output folder to `dist`. `public/_redirects` already sends every route to the app.
+
+## Owner notes
+
+- Use a free UPI **business** ID (PhonePe Business, Paytm for Business or Google Pay for Business): personal UPI IDs cap incoming payments per day.
+- Selling milk and ghee needs at least basic FSSAI registration; add the number in Settings and it shows in the footer.
+- Kannada and Hindi text should get a read-through by a native speaker before launch.
