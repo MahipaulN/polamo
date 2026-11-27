@@ -11,7 +11,7 @@ npm install
 npm run dev
 ```
 
-Open http://localhost:5173. Other commands: `npm test` (124 tests), `npm run build` (production build into `dist/`), `npm run preview`.
+Open http://localhost:5173. Other commands: `npm test` (132 tests), `npm run build` (production build into `dist/`), `npm run preview`.
 
 ## What's in it
 
@@ -41,7 +41,7 @@ Open http://localhost:5173. Other commands: `npm test` (124 tests), `npm run bui
 
 | Thing | Now | Later |
 |---|---|---|
-| Data | Each browser keeps its own copy (tabs on the same device stay in sync) | Real database, so the owner's phone sees buyers' orders |
+| Data | Each browser keeps its own copy in IndexedDB (tabs on the same device stay in sync, writes never clash) | Real database, so the owner's phone sees buyers' orders |
 | Google sign-in | Demo sign-in with a name | Real Google sign-in |
 | Admin lock | 4–6 digit PIN on the device | Real owner account |
 | Owner alerts | Sound + banner while the admin is open | Push / Telegram alerts |
